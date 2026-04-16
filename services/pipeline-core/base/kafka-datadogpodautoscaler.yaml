@@ -1,0 +1,60 @@
+apiVersion: datadoghq.com/v1alpha2
+kind: DatadogPodAutoscaler
+metadata:
+  name: kafka
+  namespace: pipeline
+  labels:
+    app: pipeline-core
+    component: kafka
+    tier: data
+    managed-by: kustomize
+spec:
+  applyPolicy:
+    mode: Apply
+    scaleDown:
+      rules:
+        - periodSeconds: 1200
+          type: Percent
+          value: 20
+      stabilizationWindowSeconds: 600
+      strategy: Max
+    scaleUp:
+      rules:
+        - periodSeconds: 120
+          type: Percent
+          value: 50
+      stabilizationWindowSeconds: 600
+      strategy: Max
+    update:
+      strategy: Auto
+  constraints:
+    containers:
+      - enabled: true
+        name: "*"
+    maxReplicas: 97
+    minReplicas: 37
+  fallback:
+    horizontal:
+      direction: ScaleUp
+      enabled: true
+      objectives:
+        - podResource:
+            name: cpu
+            value:
+              type: Utilization
+              utilization: 65
+          type: PodResource
+      triggers:
+        staleRecommendationThresholdSeconds: 600
+  objectives:
+    - podResource:
+        name: cpu
+        value:
+          type: Utilization
+          utilization: 66
+      type: PodResource
+  owner: Local
+  targetRef:
+    apiVersion: apps/v1
+    kind: StatefulSet
+    name: kafka
