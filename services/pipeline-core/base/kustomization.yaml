@@ -10,5 +10,6 @@ commonLabels:
 resources:
   - api-gateway-deployment.yaml
   - kafka-statefulset.yaml
+  - kafka-datadogpodautoscaler.yaml
   - stream-processor-rollout.yaml
   - batch-loader-deployment.yaml
