@@ -1,0 +1,56 @@
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: postgres
+  namespace: auth
+  labels:
+    app: auth-platform
+    component: postgres
+    tier: data
+    managed-by: manual
+spec:
+  serviceName: postgres
+  replicas: 2
+  selector:
+    matchLabels:
+      app: auth-platform
+      component: postgres
+  template:
+    metadata:
+      labels:
+        app: auth-platform
+        component: postgres
+        tier: data
+        managed-by: manual
+    spec:
+      containers:
+        - name: postgres
+          image: postgres:15.4-alpine
+          ports:
+            - name: postgres
+              containerPort: 5432
+              protocol: TCP
+          resources:
+            requests:
+              cpu: "100m"
+              memory: "128Mi"
+            limits:
+              cpu: "300m"
+              memory: "256Mi"
+          env:
+            - name: POSTGRES_DB
+              value: authdb
+            - name: POSTGRES_USER
+              value: authuser
+            - name: POSTGRES_PASSWORD
+              value: "testpassword"
+          readinessProbe:
+            exec:
+              command: ["pg_isready", "-U", "authuser", "-d", "authdb"]
+            initialDelaySeconds: 15
+            periodSeconds: 5
+          livenessProbe:
+            exec:
+              command: ["pg_isready", "-U", "authuser", "-d", "authdb"]
+            initialDelaySeconds: 30
+            periodSeconds: 10

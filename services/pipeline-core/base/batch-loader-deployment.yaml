@@ -1,0 +1,46 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: batch-loader
+  namespace: pipeline
+  labels:
+    app: pipeline-core
+    component: batch-loader
+    tier: data
+    managed-by: kustomize
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: pipeline-core
+      component: batch-loader
+  template:
+    metadata:
+      labels:
+        app: pipeline-core
+        component: batch-loader
+        tier: data
+        managed-by: kustomize
+    spec:
+      containers:
+        - name: batch-loader
+          image: nginx:alpine
+          resources:
+            requests:
+              cpu: "20m"
+              memory: "32Mi"
+            limits:
+              cpu: "100m"
+              memory: "64Mi"
+          env:
+            - name: KAFKA_BROKERS
+              value: "kafka-0.kafka:9092,kafka-1.kafka:9092"
+            - name: BATCH_SIZE
+              value: "500"
+            - name: SCHEDULE
+              value: "*/15 * * * *"
+          livenessProbe:
+            exec:
+              command: ["true"]
+            initialDelaySeconds: 5
+            periodSeconds: 20

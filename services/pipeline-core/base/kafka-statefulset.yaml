@@ -1,0 +1,54 @@
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: kafka
+  namespace: pipeline
+  labels:
+    app: pipeline-core
+    component: kafka
+    tier: data
+    managed-by: kustomize
+spec:
+  serviceName: kafka
+  replicas: 3
+  selector:
+    matchLabels:
+      app: pipeline-core
+      component: kafka
+  template:
+    metadata:
+      labels:
+        app: pipeline-core
+        component: kafka
+        tier: data
+        managed-by: kustomize
+    spec:
+      containers:
+        - name: kafka
+          image: alpine:3.19
+          command: ["sleep", "infinity"]
+          ports:
+            - name: kafka
+              containerPort: 9092
+              protocol: TCP
+          resources:
+            requests:
+              cpu: "20m"
+              memory: "32Mi"
+            limits:
+              cpu: "100m"
+              memory: "64Mi"
+          env:
+            - name: KAFKA_BROKER_ID
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.name
+            - name: KAFKA_ZOOKEEPER_CONNECT
+              value: "zookeeper:2181"
+            - name: KAFKA_ADVERTISED_LISTENERS
+              value: "PLAINTEXT://$(POD_NAME).kafka.pipeline.svc.cluster.local:9092"
+          livenessProbe:
+            exec:
+              command: ["true"]
+            initialDelaySeconds: 5
+            periodSeconds: 15

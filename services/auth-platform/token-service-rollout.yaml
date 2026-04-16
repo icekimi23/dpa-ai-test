@@ -1,0 +1,67 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Rollout
+metadata:
+  name: token-service
+  namespace: auth
+  labels:
+    app: auth-platform
+    component: token-service
+    tier: backend
+    managed-by: manual
+spec:
+  replicas: 4
+  selector:
+    matchLabels:
+      app: auth-platform
+      component: token-service
+  template:
+    metadata:
+      labels:
+        app: auth-platform
+        component: token-service
+        tier: backend
+        managed-by: manual
+    spec:
+      containers:
+        - name: token-service
+          image: nginx:alpine
+          ports:
+            - name: http
+              containerPort: 80
+              protocol: TCP
+          resources:
+            requests:
+              cpu: "50m"
+              memory: "64Mi"
+            limits:
+              cpu: "200m"
+              memory: "128Mi"
+          env:
+            - name: APP_ENV
+              value: production
+            - name: SIGNING_KEY_PATH
+              value: /etc/auth/signing.key
+          readinessProbe:
+            httpGet:
+              path: /
+              port: 80
+            initialDelaySeconds: 5
+            periodSeconds: 5
+  strategy:
+    canary:
+      steps:
+        - setWeight: 20
+        - pause:
+            duration: "2m"
+        - setWeight: 50
+        - pause:
+            duration: "5m"
+        - setWeight: 80
+        - pause:
+            duration: "5m"
+      canaryMetadata:
+        labels:
+          deployment: canary
+      stableMetadata:
+        labels:
+          deployment: stable

@@ -1,0 +1,43 @@
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: {{ include "shop-frontend.fullname" . }}-redis
+  namespace: {{ .Values.namespace }}
+  labels:
+    {{- include "shop-frontend.labels" . | nindent 4 }}
+    component: redis
+    tier: cache
+spec:
+  serviceName: {{ include "shop-frontend.fullname" . }}-redis
+  replicas: 1
+  selector:
+    matchLabels:
+      app: {{ include "shop-frontend.name" . }}
+      component: redis
+  template:
+    metadata:
+      labels:
+        {{- include "shop-frontend.labels" . | nindent 8 }}
+        component: redis
+        tier: cache
+    spec:
+      containers:
+        - name: redis
+          image: "{{ .Values.image.redis.repository }}:{{ .Values.image.redis.tag }}"
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          ports:
+            - name: redis
+              containerPort: 6379
+              protocol: TCP
+          resources:
+            requests:
+              cpu: {{ .Values.resources.redis.requests.cpu }}
+              memory: {{ .Values.resources.redis.requests.memory }}
+            limits:
+              cpu: {{ .Values.resources.redis.limits.cpu }}
+              memory: {{ .Values.resources.redis.limits.memory }}
+          readinessProbe:
+            exec:
+              command: ["redis-cli", "ping"]
+            initialDelaySeconds: 5
+            periodSeconds: 5

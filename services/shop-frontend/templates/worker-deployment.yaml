@@ -1,0 +1,43 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "shop-frontend.fullname" . }}-worker
+  namespace: {{ .Values.namespace }}
+  labels:
+    {{- include "shop-frontend.labels" . | nindent 4 }}
+    component: worker
+    tier: backend
+spec:
+  replicas: {{ .Values.replicaCount.worker }}
+  selector:
+    matchLabels:
+      app: {{ include "shop-frontend.name" . }}
+      component: worker
+  template:
+    metadata:
+      labels:
+        {{- include "shop-frontend.labels" . | nindent 8 }}
+        component: worker
+        tier: backend
+    spec:
+      containers:
+        - name: worker
+          image: "{{ .Values.image.registry }}/{{ .Values.image.worker.repository }}:{{ .Values.image.worker.tag }}"
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          resources:
+            requests:
+              cpu: {{ .Values.resources.worker.requests.cpu }}
+              memory: {{ .Values.resources.worker.requests.memory }}
+            limits:
+              cpu: {{ .Values.resources.worker.limits.cpu }}
+              memory: {{ .Values.resources.worker.limits.memory }}
+          env:
+            - name: APP_ENV
+              value: {{ .Values.env }}
+            - name: QUEUE_URL
+              value: "amqp://rabbitmq:5672"
+          livenessProbe:
+            exec:
+              command: ["true"]
+            initialDelaySeconds: 5
+            periodSeconds: 15

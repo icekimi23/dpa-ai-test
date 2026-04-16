@@ -1,0 +1,61 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Rollout
+metadata:
+  name: stream-processor
+  namespace: pipeline
+  labels:
+    app: pipeline-core
+    component: stream-processor
+    tier: backend
+    managed-by: kustomize
+spec:
+  replicas: 3
+  selector:
+    matchLabels:
+      app: pipeline-core
+      component: stream-processor
+  template:
+    metadata:
+      labels:
+        app: pipeline-core
+        component: stream-processor
+        tier: backend
+        managed-by: kustomize
+    spec:
+      containers:
+        - name: stream-processor
+          image: nginx:alpine
+          ports:
+            - name: http
+              containerPort: 80
+              protocol: TCP
+          resources:
+            requests:
+              cpu: "50m"
+              memory: "64Mi"
+            limits:
+              cpu: "200m"
+              memory: "128Mi"
+          env:
+            - name: KAFKA_BROKERS
+              value: "kafka-0.kafka:9092,kafka-1.kafka:9092"
+            - name: CONSUMER_GROUP
+              value: "stream-processor-group"
+          readinessProbe:
+            httpGet:
+              path: /
+              port: 80
+            initialDelaySeconds: 5
+            periodSeconds: 10
+  strategy:
+    blueGreen:
+      activeService: stream-processor-active
+      previewService: stream-processor-preview
+      autoPromotionEnabled: false
+      scaleDownDelaySeconds: 30
+      prePromotionAnalysis:
+        templates:
+          - templateName: success-rate
+        args:
+          - name: service-name
+            value: stream-processor-preview

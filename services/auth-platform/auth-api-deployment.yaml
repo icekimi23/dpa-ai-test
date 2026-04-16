@@ -1,0 +1,57 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: auth-api
+  namespace: auth
+  labels:
+    app: auth-platform
+    component: auth-api
+    tier: backend
+    managed-by: manual
+spec:
+  replicas: 3
+  selector:
+    matchLabels:
+      app: auth-platform
+      component: auth-api
+  template:
+    metadata:
+      labels:
+        app: auth-platform
+        component: auth-api
+        tier: backend
+        managed-by: manual
+    spec:
+      containers:
+        - name: auth-api
+          image: nginx:alpine
+          ports:
+            - name: http
+              containerPort: 80
+              protocol: TCP
+          resources:
+            requests:
+              cpu: "50m"
+              memory: "64Mi"
+            limits:
+              cpu: "200m"
+              memory: "128Mi"
+          env:
+            - name: APP_ENV
+              value: production
+            - name: DB_HOST
+              value: postgres-0.postgres.auth.svc.cluster.local
+            - name: TOKEN_SECRET
+              value: "test-secret"
+          readinessProbe:
+            httpGet:
+              path: /
+              port: 80
+            initialDelaySeconds: 5
+            periodSeconds: 5
+          livenessProbe:
+            httpGet:
+              path: /
+              port: 80
+            initialDelaySeconds: 10
+            periodSeconds: 10

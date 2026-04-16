@@ -1,0 +1,63 @@
+# Global
+env: production
+replicaCount:
+  web: 1
+  worker: 1
+
+image:
+  registry: docker.io
+  pullPolicy: IfNotPresent
+  web:
+    repository: nginx
+    tag: "alpine"
+  worker:
+    repository: nginx
+    tag: "alpine"
+  redis:
+    repository: redis
+    tag: "7.2-alpine"
+  checkout:
+    repository: nginx
+    tag: "alpine"
+
+resources:
+  web:
+    requests:
+      cpu: "50m"
+      memory: "64Mi"
+    limits:
+      cpu: "200m"
+      memory: "128Mi"
+  worker:
+    requests:
+      cpu: "20m"
+      memory: "32Mi"
+    limits:
+      cpu: "100m"
+      memory: "64Mi"
+  redis:
+    requests:
+      cpu: "50m"
+      memory: "64Mi"
+    limits:
+      cpu: "200m"
+      memory: "128Mi"
+  checkout:
+    requests:
+      cpu: "50m"
+      memory: "64Mi"
+    limits:
+      cpu: "200m"
+      memory: "128Mi"
+
+checkout:
+  canary:
+    steps:
+      - setWeight: 10
+      - pause:
+          duration: "5m"
+      - setWeight: 50
+      - pause:
+          duration: "10m"
+
+namespace: shop

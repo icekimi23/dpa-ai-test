@@ -1,0 +1,13 @@
+apiVersion: v2
+name: shop-frontend
+description: E-commerce storefront service — web, checkout, background workers
+type: application
+version: 1.4.2
+appVersion: "3.9.0"
+keywords:
+  - ecommerce
+  - storefront
+  - checkout
+maintainers:
+  - name: platform-team
+    email: platform@example.com

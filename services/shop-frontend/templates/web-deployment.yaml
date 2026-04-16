@@ -1,0 +1,54 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "shop-frontend.fullname" . }}-web
+  namespace: {{ .Values.namespace }}
+  labels:
+    {{- include "shop-frontend.labels" . | nindent 4 }}
+    component: web
+    tier: frontend
+spec:
+  replicas: {{ .Values.replicaCount.web }}
+  selector:
+    matchLabels:
+      app: {{ include "shop-frontend.name" . }}
+      component: web
+  template:
+    metadata:
+      labels:
+        {{- include "shop-frontend.labels" . | nindent 8 }}
+        component: web
+        tier: frontend
+    spec:
+      containers:
+        - name: web
+          image: "{{ .Values.image.registry }}/{{ .Values.image.web.repository }}:{{ .Values.image.web.tag }}"
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          ports:
+            - name: http
+              containerPort: 80
+              protocol: TCP
+          resources:
+            requests:
+              cpu: {{ .Values.resources.web.requests.cpu }}
+              memory: {{ .Values.resources.web.requests.memory }}
+            limits:
+              cpu: {{ .Values.resources.web.limits.cpu }}
+              memory: {{ .Values.resources.web.limits.memory }}
+          env:
+            - name: APP_ENV
+              value: {{ .Values.env }}
+            - name: REDIS_HOST
+              value: {{ include "shop-frontend.fullname" . }}-redis
+          readinessProbe:
+            httpGet:
+              path: /
+              port: 80
+            initialDelaySeconds: 5
+            periodSeconds: 5
+          livenessProbe:
+            httpGet:
+              path: /
+              port: 80
+            initialDelaySeconds: 10
+            periodSeconds: 10
